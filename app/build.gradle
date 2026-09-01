@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         minSdk 21
-        targetSdk 34
+        targetSdk 36
 
         // artemis-lts: own version line (DECISIONS 7). The release workflow passes the values derived from the
         // tag (.github/scripts/version-from-tag.sh); local and PR builds get the dev defaults.
