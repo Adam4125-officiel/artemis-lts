@@ -83,12 +83,8 @@ jobs:
           }
           GRADLE
 
-      # Non-blocking: 5 of 51 tests fail on the unmodified Artemis code (LayoutInflationTest 1,
-      # SimpleStartupTest 1, StartupTest 1, ProfilesNavigationTest 2). While this is set, a green job does
-      # NOT mean the tests passed, and new failures do not turn it red: check the counts in the job
-      # summary. Remove continue-on-error once those 5 are fixed.
-      - name: Run unit tests (non-blocking)
-        continue-on-error: true
+      # Blocking: a failing unit test turns the job red. Lint, the summary and the uploads still run.
+      - name: Run unit tests
         run: ./gradlew --stacktrace -I "$RUNNER_TEMP/robolectric-mirror.init.gradle" testNonRoot_gameDebugUnitTest
 
       - name: Run lint (non-blocking)
