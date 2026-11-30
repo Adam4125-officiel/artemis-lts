@@ -15,11 +15,17 @@ Sister project: [apollo-lts](https://github.com/Adam4125-officiel/apollo-lts), t
 
 > [!IMPORTANT]
 > Not affiliated with or endorsed by ClassicOldSong (Artemis/Apollo) or the Moonlight project.
-> **Status: planning.** No release yet; see [docs/lts/ROADMAP.md](docs/lts/ROADMAP.md).
+> **Status: paused (2026-11-30).** `v1.0.0-rc.1` is published, but Google Play Protect blocks installing it the
+> normal way. See [docs/lts/PLAY-PROTECT.md](docs/lts/PLAY-PROTECT.md).
 
 ## Install
 
-_No release yet._ Signed APKs will be on this repo's [Releases page](https://github.com/Adam4125-officiel/artemis-lts/releases):
+> [!WARNING]
+> Google Play Protect currently blocks installing Artemis LTS by tapping the APK ("App not installed" or "App
+> blocked to protect your device"). Installing with `adb install` works. Details and status:
+> [docs/lts/PLAY-PROTECT.md](docs/lts/PLAY-PROTECT.md).
+
+Signed APKs are on this repo's [Releases page](https://github.com/Adam4125-officiel/artemis-lts/releases):
 `ArtemisLTS-<version>-universal.apk` (any device, largest) or one per ABI (`arm64-v8a` for most phones,
 `armeabi-v7a` for older/32-bit devices and many TV boxes). `-rc.N` versions are pre-releases.
 

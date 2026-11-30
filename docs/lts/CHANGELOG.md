@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Known issue: Google Play Protect blocks installing `v1.0.0-rc.1` by tapping the APK; `adb install` works. Project paused pending an appeal ([PLAY-PROTECT.md](PLAY-PROTECT.md)).
+
 - Docs: security review of the AI 3D mode ([REVIEW-3D-MODE.md](REVIEW-3D-MODE.md)); kept as-is, off by default (DECISIONS 11).
 
 - Fork documentation and assessment (`CLAUDE.md`, `docs/lts/`).

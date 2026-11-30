@@ -3,6 +3,9 @@
 Rules for any Claude session working in this repository. Read this fully, then `docs/lts/ROADMAP.md` (current
 phase) and `docs/lts/DECISIONS.md` (don't reopen settled questions). `AGENTS.md` points here for other tools.
 
+> **Status (2026-11-30): paused.** Waiting on a Google Play Protect appeal for `v1.0.0-rc.1`
+> ([docs/lts/PLAY-PROTECT.md](docs/lts/PLAY-PROTECT.md)). Don't start new work unless the owner resumes the project.
+
 ## What this repo is
 
 `artemis-lts` is an **unofficial, narrowly scoped maintenance fork** of
