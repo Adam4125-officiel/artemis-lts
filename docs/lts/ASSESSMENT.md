@@ -81,6 +81,10 @@ No GHSA was published for these. Each needs a "does it apply to the fork + port"
 - Artemis-only additions: **LiteRT 1.4.0 + LiteRT GPU, OpenCV 4.12.0** (likely upscaling / image features), plus
   MPAndroidChart and SearchPreference. These increase APK size and attack surface. Check what they're used for and
   whether they process host-controlled data.
+- The repo also ships **four depth-estimation models in `app/src/main/assets/`** (Depth-Anything ×2, MiDaS ×2;
+  63–94 MB each, ~315 MB total), which is what LiteRT/OpenCV are for, likely a depth or 2D→3D feature. They run on
+  **video frames coming from the host**, so the model loading/inference path is attack surface worth a look, and they
+  dominate APK size. Decision P6 should cover keep / make optional / drop.
 
 ## Practical implications for a fork
 

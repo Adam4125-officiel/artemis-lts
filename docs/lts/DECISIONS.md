@@ -14,4 +14,5 @@ Newest last. Add a superseding entry instead of editing old ones.
 ## Proposed, pending owner decision
 
 - **P5. Versioning:** own line starting at `21.0.0` (Artemis is 20.x), `-rc.N` pre-releases → owner-tested stable.
-- **P6. Upscaling/AI features (LiteRT, OpenCV):** keep as-is for now; review what data they process later.
+- **P6. AI depth features (LiteRT, OpenCV, ~315 MB of bundled depth models):** keep as-is for now, or make them an
+  optional download / separate flavor to cut APK size and attack surface. Review what they process first.
