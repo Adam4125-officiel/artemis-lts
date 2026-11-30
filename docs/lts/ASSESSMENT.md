@@ -78,13 +78,16 @@ No GHSA was published for these. Each needs a "does it apply to the fork + port"
 
 - `targetSdk 34` (upstream: 36); `minSdk 21`; NDK 27.
 - OkHttp 4.12.0 (upstream 5.5), BouncyCastle 1.81 (fairly recent), jcodec 0.2.5, gson 2.13.1.
-- Artemis-only additions: **LiteRT 1.4.0 + LiteRT GPU, OpenCV 4.12.0** (likely upscaling / image features), plus
-  MPAndroidChart and SearchPreference. These increase APK size and attack surface. Check what they're used for and
-  whether they process host-controlled data.
-- The repo also ships **four depth-estimation models in `app/src/main/assets/`** (Depth-Anything ×2, MiDaS ×2;
-  63–94 MB each, ~315 MB total), which is what LiteRT/OpenCV are for, likely a depth or 2D→3D feature. They run on
-  **video frames coming from the host**, so the model loading/inference path is attack surface worth a look, and they
-  dominate APK size. Decision P6 should cover keep / make optional / drop.
+- Artemis-only additions: **LiteRT 1.4.0 + LiteRT GPU, OpenCV 4.12.0** (used by the 3D mode,
+  `Stereo3DRenderer`), plus MPAndroidChart and SearchPreference. These increase APK size and attack surface.
+- `master` ships **one** depth-estimation model, `app/src/main/assets/midas-midas-v2-w8a8.tflite` (17.7 MB,
+  "17 MB" elsewhere in these docs). It runs on **video frames coming from the host**, so the model loading/inference
+  path is attack surface worth a look (DECISIONS 8).
+- Larger models exist **only in git history**. Commit `87b65893` (2025-08-27) deleted four files, about 268 MB:
+  `Depth-Anything.tflite`, `Depth-Anything-V2.tflite` (98.9 MB each) and `1.tflite` (3.6 MB), added 2025-08-25, and
+  `depth_model.tflite` (66.3 MB), added 2025-07-23. A fifth, `Midas-V2.tflite` (66.3 MB, added 2025-07-23), was
+  deleted on 2025-08-25. An earlier version of this page wrongly said that about 315 MB of models shipped in
+  `app/src/main/assets/`.
 
 ## Practical implications for a fork
 
@@ -93,7 +96,7 @@ No GHSA was published for these. Each needs a "does it apply to the fork + port"
   applicationId** and install side by side (re-pair once, keep Artemis until confident).
 - **Updates:** Android can't install updates silently without Play/F-Droid/root. Options: in-app "update available"
   check plus a system install prompt, and/or compatibility with Obtainium (GitHub releases), and/or an F-Droid repo.
-- **Building is easier than apollo-lts:** Gradle + NDK on Linux. The dev VM and Ubuntu CI runners can build and run
-  unit tests; only on-device testing needs a phone.
+- **Building is easier than apollo-lts:** Gradle + NDK on Linux. Ubuntu CI runners build the APKs and run the unit
+  tests (see BUILD-AND-RELEASE.md); only on-device testing needs a phone.
 - **Protocol compatibility:** Artemis extensions must keep working with Apollo and apollo-lts. Test against
   apollo-lts first.
