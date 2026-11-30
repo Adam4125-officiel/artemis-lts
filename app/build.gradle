@@ -11,8 +11,13 @@ android {
         minSdk 21
         targetSdk 34
 
-        versionName "20.2.6"
-        versionCode = 57
+        // artemis-lts: own version line (DECISIONS 7). The release workflow passes the values derived from the
+        // tag (.github/scripts/version-from-tag.sh); local and PR builds get the dev defaults.
+        versionName = (project.findProperty('ltsVersionName') ?: '1.0.0-dev').toString()
+        versionCode = Integer.parseInt((project.findProperty('ltsVersionCode') ?: '1').toString())
+        if (versionCode < 1 || versionCode > 2100000000) {
+            throw new GradleException("ltsVersionCode out of range: ${versionCode}")
+        }
 
         // Generate native debug symbols to allow Google Play to symbolicate our native crashes
         ndk.debugSymbolLevel = 'FULL'
@@ -52,9 +57,10 @@ android {
                 }
             }
 
+            // artemis-lts: Obtainium link tracks this fork's releases and applicationId, not Artemis's.
             resValue "string",
                     "obtainium_app_url",
-                    "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FClassicOldSong%2Fmoonlight-android%22%2C%22author%22%3A%22ClassicOldSong%22%2C%22name%22%3A%22Artemis%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22nonRoot%5C%22%2C%5C%22matchGroutToUse%5C%22%3A%5C%22%241%5C%22%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22v(.%2B)%5C%22%7D%22%7D"
+                    "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir.lts%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FAdam4125-officiel%2Fartemis-lts%22%2C%22author%22%3A%22Adam4125-officiel%22%2C%22name%22%3A%22Artemis%20LTS%22%2C%22additionalSettings%22%3A%22%7B%5C%22versionExtractionRegEx%5C%22%3A%5C%22v%28.%2B%29%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%241%5C%22%7D%22%7D"
 
             applicationId "com.limelight"
             dimension "root"
@@ -95,10 +101,12 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix ".noirdebug"
-            resValue "string", "app_label", "Diana"
-            resValue "string", "app_label_root", "Diana (Root)"
-            resValue "string", "app_label_game", "Diana (Game)"
+            // artemis-lts: own applicationId and label so it installs alongside Artemis (DECISIONS 4, 9).
+            // Was ".noirdebug" / "Diana".
+            applicationIdSuffix ".noir.lts.debug"
+            resValue "string", "app_label", "Artemis LTS (Debug)"
+            resValue "string", "app_label_root", "Artemis LTS (Debug, Root)"
+            resValue "string", "app_label_game", "Artemis LTS (Debug, Game)"
 
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
@@ -134,10 +142,12 @@ android {
             // is to please change the applicationId before you publish.
             //
             // TL;DR: Leave the following line alone!
-            applicationIdSuffix ".noir"
-            resValue "string", "app_label", "Artemis"
-            resValue "string", "app_label_root", "Artemis (Root)"
-            resValue "string", "app_label_game", "Artemis (Game)"
+            // artemis-lts: own applicationId (com.limelight.noir.lts for nonRoot_game) and label so it installs
+            // alongside Artemis (DECISIONS 4, 9). Never change after the first public release. Was ".noir" / "Artemis".
+            applicationIdSuffix ".noir.lts"
+            resValue "string", "app_label", "Artemis LTS"
+            resValue "string", "app_label_root", "Artemis LTS (Root)"
+            resValue "string", "app_label_game", "Artemis LTS (Game)"
 
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
@@ -155,6 +165,8 @@ android {
             enable true
             reset()
             include "x86", "x86_64", "armeabi-v7a", "arm64-v8a"
+            // artemis-lts: also build one APK with all four ABIs, for simple installs.
+            universalApk true
         }
     }
 
