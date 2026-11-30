@@ -1,0 +1,172 @@
+name: Build Android
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build, test, lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Must match ndkVersion in app/build.gradle.
+      NDK_VERSION: 27.0.12077973
+
+    steps:
+      - name: Check out with submodules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure the NDK is installed
+        run: |
+          if [ ! -d "$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" ]; then
+            # "yes" exits non-zero once sdkmanager closes the pipe; only sdkmanager's status matters.
+            set +o pipefail
+            yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION"
+          fi
+          test -f "$ANDROID_SDK_ROOT/ndk/$NDK_VERSION/source.properties"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # The open-source cache; the default "enhanced" provider is a proprietary component.
+          cache-provider: basic
+
+      - name: Print tool versions
+        run: |
+          echo "Runner image: $ImageOS $ImageVersion"
+          java -version
+          ./gradlew --version
+
+      - name: Build debug and release-unsigned APKs
+        run: ./gradlew --stacktrace assembleNonRoot_gameDebug assembleNonRoot_gameRelease
+
+      # Maven Central answered 429 (Too Many Requests) to the runner for a Robolectric jar that only the
+      # test classpath needs. For the test and lint steps, fetch org.robolectric from Google's mirror of
+      # Maven Central, both in Gradle and in Robolectric's own downloader. Other artifacts and the APK
+      # build are unaffected.
+      - name: Prepare Robolectric mirror for tests and lint
+        run: |
+          cat > "$RUNNER_TEMP/robolectric-mirror.init.gradle" <<'GRADLE'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          allprojects {
+              repositories {
+                  maven {
+                      url = uri(mirror)
+                      content { includeGroup 'org.robolectric' }
+                  }
+              }
+              tasks.withType(Test).configureEach {
+                  systemProperty 'robolectric.dependency.repo.url', mirror
+              }
+          }
+          GRADLE
+
+      # Non-blocking: 5 of 51 tests fail on the unmodified Artemis code (LayoutInflationTest 1,
+      # SimpleStartupTest 1, StartupTest 1, ProfilesNavigationTest 2). While this is set, a green job does
+      # NOT mean the tests passed, and new failures do not turn it red: check the counts in the job
+      # summary. Remove continue-on-error once those 5 are fixed.
+      - name: Run unit tests (non-blocking)
+        continue-on-error: true
+        run: ./gradlew --stacktrace -I "$RUNNER_TEMP/robolectric-mirror.init.gradle" testNonRoot_gameDebugUnitTest
+
+      - name: Run lint (non-blocking)
+        if: ${{ !cancelled() }}
+        # Non-blocking: the unmodified Artemis code has 13 lint errors (11 NewApi, 1 MissingSuperCall,
+        # 1 StringFormatInvalid).
+        continue-on-error: true
+        run: ./gradlew --stacktrace -I "$RUNNER_TEMP/robolectric-mirror.init.gradle" lintNonRoot_gameDebug
+
+      - name: Summarize APKs, tests and SDK packages
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '### APKs (bytes)'
+            echo '```'
+            if [ -d app/build/outputs/apk ]; then
+              find app/build/outputs/apk -name '*.apk' -printf '%s %f\n' | sort -k2
+            fi
+            echo '```'
+            echo '### Unit tests'
+            echo '```'
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          keys = ('tests', 'failures', 'errors', 'skipped')
+          total = dict.fromkeys(keys, 0)
+          for path in glob.glob('app/build/test-results/*/*.xml'):
+              suite = ET.parse(path).getroot()
+              for key in keys:
+                  total[key] += int(suite.get(key, 0))
+          print(' '.join(f'{k}={v}' for k, v in total.items()))
+          PY
+            echo '```'
+            echo '### Lint'
+            echo '```'
+            python3 - <<'PY'
+          import collections, glob, xml.etree.ElementTree as ET
+          paths = glob.glob('app/build/reports/lint-results-*.xml')
+          if not paths:
+              print('no XML lint report found')
+          for path in paths:
+              issues = ET.parse(path).getroot().findall('issue')
+              print(dict(collections.Counter(i.get('severity') for i in issues)))
+              for ident, n in sorted(collections.Counter(
+                      i.get('id') for i in issues if i.get('severity') in ('Error', 'Fatal')).items()):
+                  print(f'error {ident}: {n}')
+          PY
+            echo '```'
+            echo '### Installed NDK, build-tools, platforms'
+            echo '```'
+            ls "$ANDROID_SDK_ROOT/ndk" "$ANDROID_SDK_ROOT/build-tools" "$ANDROID_SDK_ROOT/platforms"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APKs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-debug
+          path: app/build/outputs/apk/nonRoot_game/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload release-unsigned APKs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-release-unsigned
+          path: app/build/outputs/apk/nonRoot_game/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
