@@ -66,11 +66,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/master...$GITHUB_SHA" --jq .status)
-          echo "master...$GITHUB_SHA: $status"
+          # The commit actually checked out (and built below), not a tag object.
+          commit=$(git rev-parse HEAD)
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/master...$commit" --jq .status)
+          echo "master...$commit: $status"
           case "$status" in
             identical|behind) ;;
-            *) echo "error: $GITHUB_SHA is not on master"; exit 1 ;;
+            *) echo "error: $commit is not on master"; exit 1 ;;
           esac
 
       # Same pinned actions, JDK and NDK as build-android.yml; the Gradle cache is off for releases.
