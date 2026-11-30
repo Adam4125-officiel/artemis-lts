@@ -60,10 +60,34 @@ diff was read when the message suggested memory safety, parsing, crypto, races o
 
 ## Native libraries
 
-| Item | Current | Target | Status | Notes |
-|---|---|---|---|---|
-| OpenSSL | 1.1.1q (2022, EOL 2023-09) | current (upstream uses 4.0.2) | todo | verify which APIs the native code uses |
-| libopus | (check) | 1.6.1 as upstream | todo | |
+Ported in phase 4 by `git cherry-pick -x` of upstream `moonlight-stream/moonlight-android@31b70030` ("Update to
+libopus 1.6.1 and openssl 4.0.2"). It applied cleanly. Provenance, hashes and the build recipe are in
+BUILD-AND-RELEASE.md → Native dependencies. **Not verified:** streaming against Apollo / apollo-lts and running on a
+device (owner test). The native code is not exercised by CI: the unit tests run on the JVM and never load
+`libmoonlight-core`.
+
+| Item | Before | Now | Status | Our commit | Verified |
+|---|---|---|---|---|---|
+| OpenSSL | 1.1.1q (2022, EOL 2023-09), `libcrypto` + `libssl` | 4.0.2, `libcrypto` only | ported | `38af2a14` | binaries byte-identical to upstream's commit and CI artifact; `OpenSSL 4.0.2` string in all 4 ABIs; API audit below; CI build of 4 ABIs; linked `.so` imports only API ≤ 21 libc symbols (plus weak `getentropy`, null-checked); host round-trip test of the crypto code (see below) |
+| libopus | 1.5.2 | 1.6.1 | ported | `38af2a14` | byte-identical to upstream; headers identical to tag `v1.6.1`; the binary reports `libopus unknown`, see BUILD-AND-RELEASE |
+
+**OpenSSL API audit.** The only OpenSSL user is `moonlight-common-c` (`src/PlatformCrypto.c`; `ControlStream.c` only
+uses the wrappers). Nothing in `app/src/main/jni` uses `libssl` or other OpenSSL APIs, and Java does not load the
+library. The calls are `EVP_CIPHER_CTX_new/free/ctrl` (`EVP_CTRL_GCM_SET_IVLEN`, `GET_TAG`, `SET_TAG`),
+`EVP_{Encrypt,Decrypt}{Init_ex,Update,Final_ex}`, `EVP_aes_128_gcm`, `EVP_aes_128_cbc` and `RAND_bytes`.
+
+- None of them is removed or deprecated in 4.0. Both files compile against the 4.0.2 headers with
+  `-Werror=deprecated-declarations -Werror=implicit-function-declaration`.
+- The 4.0 removals (engines, SSLv3, custom `EVP_CIPHER` methods, `ERR_get_state`, …) and the 3.0 provider model
+  don't touch this code. Upstream Moonlight 12.2 ships OpenSSL 4.0.2 with the same EVP calls, but its common-c
+  (`874ac954`) predates the PKCS7 padding change we ported in phase 3 (`2b45ee9f`). Upstream has not shipped our
+  CBC padding path with 4.0.2; only the host test below has exercised it.
+- Host test: `PltEncryptMessage`/`PltDecryptMessage` against system OpenSSL 3.5.5, cross-checked with direct EVP
+  calls. It covers GCM (IV change, IV-length change via `RESET_IV`, tampered tag and ciphertext rejected), CBC the
+  way `InputStream.c` uses it (chained, manual PKCS7) and the way `AudioStream.c` uses it (`RESET_IV|FINISH`), and
+  `RAND_bytes`: 30/30 checks passed. It ran against 3.5.5, not the bundled 4.0.2 Android binaries.
+- Pre-existing, not changed: `PltGenerateRandomData` ignores `RAND_bytes`' return value (same upstream, in
+  common-c). Candidate for a later common-c fix.
 
 ## Published advisories
 
