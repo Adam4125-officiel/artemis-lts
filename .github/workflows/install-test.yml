@@ -40,10 +40,15 @@ jobs:
           TAG: ${{ inputs.tag || 'v1.0.0-rc.1' }}
         run: |
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*-universal.apk' -D "$RUNNER_TEMP/apk"
-          ls -l "$RUNNER_TEMP/apk"
+          # The original Artemis, installed first: Artemis LTS must install alongside it (DECISIONS 4).
+          gh release download v20.2.6 -R ClassicOldSong/moonlight-android -p '*.apk' -D "$RUNNER_TEMP/artemis"
+          ls -l "$RUNNER_TEMP/apk" "$RUNNER_TEMP/artemis"
           cat > "$RUNNER_TEMP/test.sh" <<'SH'
           #!/bin/bash
           apk=$(ls "$RUNNER_TEMP"/apk/*.apk)
+          echo "=== adb install original Artemis"
+          adb install "$(ls "$RUNNER_TEMP"/artemis/*.apk)"; echo "artemis install exit code: $?"
+          adb shell pm list packages | grep -i limelight || true
           echo "=== adb install $apk"
           adb install "$apk"; echo "install exit code: $?"
           echo "=== installed package"
