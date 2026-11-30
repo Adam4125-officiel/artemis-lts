@@ -79,7 +79,9 @@ library. The calls are `EVP_CIPHER_CTX_new/free/ctrl` (`EVP_CTRL_GCM_SET_IVLEN`,
 - None of them is removed or deprecated in 4.0. Both files compile against the 4.0.2 headers with
   `-Werror=deprecated-declarations -Werror=implicit-function-declaration`.
 - The 4.0 removals (engines, SSLv3, custom `EVP_CIPHER` methods, `ERR_get_state`, …) and the 3.0 provider model
-  don't touch this code. Upstream ships the identical code with 4.0.2 in Moonlight 12.2.
+  don't touch this code. Upstream Moonlight 12.2 ships OpenSSL 4.0.2 with the same EVP calls, but its common-c
+  (`874ac954`) predates the PKCS7 padding change we ported in phase 3 (`2b45ee9f`). Upstream has not shipped our
+  CBC padding path with 4.0.2; only the host test below has exercised it.
 - Host test: `PltEncryptMessage`/`PltDecryptMessage` against system OpenSSL 3.5.5, cross-checked with direct EVP
   calls. It covers GCM (IV change, IV-length change via `RESET_IV`, tampered tag and ciphertext rejected), CBC the
   way `InputStream.c` uses it (chained, manual PKCS7) and the way `AudioStream.c` uses it (`RESET_IV|FINISH`), and

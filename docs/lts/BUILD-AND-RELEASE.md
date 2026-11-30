@@ -115,8 +115,8 @@ unchanged, and so do we. The recipe above is the real one.
   - The new libc imports (`recvmmsg`/`sendmmsg`, `getauxval`, `__memset_chk`, stdio, pthread) all exist at API 21
     or lower. ndk-build links against the API-21 stubs with `--no-undefined`, so a strong import above 21 would have
     failed the build.
-  - The only import above API 21 is `getentropy` (API 28). It is a **weak** reference, and OpenSSL checks it for
-    NULL and falls back to the `getrandom` syscall (`rand_unix.c`).
+  - The only import above API 21 is `getentropy` (API 28). It is a **weak** reference, already present in the
+    1.1.1q build, and OpenSSL checks it for NULL and falls back to the `getrandom` syscall (`rand_unix.c`).
 - **Size:** `libmoonlight-core.so` roughly doubles (arm64 2.42 → 5.09 MB), because OpenSSL 3+ links more code into
   the EVP path. Release APKs grow 0.5–1.2 MB per ABI.
 - **Not verified:** that the binaries correspond to those sources. A reproducible rebuild has not been tried.
