@@ -5,7 +5,7 @@
 | 0. Bootstrap | Repo with Artemis history, our `moonlight-common-c` fork, docs | Repo public, docs on `master` | done (2026-11-30) |
 | 1. CI | GitHub Actions builds debug + release-unsigned APKs from unmodified Artemis, runs unit tests | Green run with APK artifacts | done (2026-11-30); 5 of 51 unit tests and lint failed with app code unchanged (both non-blocking then; the tests were fixed later and now block CI, lint is still non-blocking) |
 | 2. Identity & signing | New applicationId, app name, release keystore in a protected environment, signed RC pipeline | Signed APK installs alongside Artemis | not started |
-| 3. Protocol-core security | Port the Oct–Nov 2026 `moonlight-common-c` hardening into our common-c fork | Tracker rows ported / n/a | not started |
+| 3. Protocol-core security | Port the Oct–Nov 2026 `moonlight-common-c` hardening into our common-c fork | Tracker rows ported / n/a | done in code (2026-11-30): 11 tracker items ported, 2 n/a, plus 10 prerequisites / triage picks; 1 security item deferred (see SECURITY-BACKPORTS). Pending: owner streaming test against apollo-lts |
 | 4. Native libs | OpenSSL 1.1.1q → current (as upstream did: 4.0.x), libopus update | Builds, streams, crypto unit tests pass | not started |
 | 5. Platform | targetSdk 36, NDK/AGP/JDK as upstream v12.2, OkHttp 5, selected upstream fixes (controllers, keycodes, Android 16) | Owner test on real devices | not started |
 | 6. First release | `v1.0.0-rc.1` → stable after owner test | Stable published | not started |
