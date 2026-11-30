@@ -1,0 +1,69 @@
+# artemis-lts: install and launch a published release APK on Android emulators.
+# Diagnoses "App not installed" reports: PackageManager prints the exact INSTALL_FAILED_* reason here.
+name: Install test
+
+on:
+  pull_request:
+    paths: ['.github/workflows/install-test.yml']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to test
+        required: true
+        default: v1.0.0-rc.1
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install on API ${{ matrix.api }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 35]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download the release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || 'v1.0.0-rc.1' }}
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*-universal.apk' -D "$RUNNER_TEMP/apk"
+          ls -l "$RUNNER_TEMP/apk"
+          cat > "$RUNNER_TEMP/test.sh" <<'SH'
+          #!/bin/bash
+          apk=$(ls "$RUNNER_TEMP"/apk/*.apk)
+          echo "=== adb install $apk"
+          adb install "$apk"; echo "install exit code: $?"
+          echo "=== installed package"
+          adb shell pm list packages | grep -i limelight || echo "not installed"
+          adb shell dumpsys package com.limelight.noir.lts | grep -E "versionName|versionCode|targetSdk" | head -5 || true
+          echo "=== launch"
+          adb shell monkey -p com.limelight.noir.lts -c android.intent.category.LAUNCHER 1 || true
+          sleep 15
+          adb shell pidof com.limelight.noir.lts && echo "app process running" || echo "app process NOT running"
+          echo "=== logcat (package manager, crashes, app)"
+          adb logcat -d | grep -E "PackageManager|PackageInstaller|INSTALL_|AndroidRuntime|FATAL|limelight|lts" | tail -n 120
+          SH
+          chmod +x "$RUNNER_TEMP/test.sh"
+
+      - name: Install and launch on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$RUNNER_TEMP/test.sh"
