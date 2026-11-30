@@ -19,8 +19,27 @@ Sister project: [apollo-lts](https://github.com/Adam4125-officiel/apollo-lts), t
 
 ## Install
 
-_Not available yet._ Planned: signed APKs on this repo's Releases page. This build is signed with a different
-key than Artemis, so it installs **alongside** Artemis (separate app). You pair it once with your host.
+_No release yet._ Signed APKs will be on this repo's [Releases page](https://github.com/Adam4125-officiel/artemis-lts/releases):
+`ArtemisLTS-<version>-universal.apk` (any device, largest) or one per ABI (`arm64-v8a` for most phones,
+`armeabi-v7a` for older/32-bit devices and many TV boxes). `-rc.N` versions are pre-releases.
+
+Artemis LTS is a separate app (`com.limelight.noir.lts`, launcher name "Artemis LTS") signed with a different key
+than Artemis, so it installs **alongside** Artemis and can't update it. Pair it once with your host.
+
+**Signing certificate SHA-256** (every release APK is signed with this certificate):
+
+```
+F2:7B:D1:2C:53:F2:D9:FA:29:9B:22:73:70:0D:13:D6:17:50:65:90:C3:67:E3:9C:0F:09:20:AB:40:DF:4D:7A
+```
+
+To check an APK before installing, run `apksigner verify --print-certs ArtemisLTS-<version>-<abi>.apk` (Android SDK
+build-tools): the `certificate SHA-256 digest` line must be this value (apksigner prints it in lower case, without
+colons). On the device, [AppVerifier](https://github.com/soupslurpr/AppVerifier) can compare an installed app with
+this fingerprint. `sha256sum -c SHA256SUMS` checks the downloaded files against the list in each release.
+
+**Updates with [Obtainium](https://github.com/ImranR98/Obtainium):** add
+`https://github.com/Adam4125-officiel/artemis-lts` as a GitHub source. Leave "include prereleases" off to get stable
+releases only.
 
 ## Why this fork
 
@@ -31,3 +50,5 @@ See [docs/lts/ASSESSMENT.md](docs/lts/ASSESSMENT.md) for the maintenance and sec
 All credit for Artemis goes to [ClassicOldSong](https://github.com/ClassicOldSong) and contributors, and for
 Moonlight to the [Moonlight](https://github.com/moonlight-stream) team. Licensed under the GNU GPL v3, same as
 upstream.
+
+Artemis's original README: [docs/lts/UPSTREAM-README.md](docs/lts/UPSTREAM-README.md).

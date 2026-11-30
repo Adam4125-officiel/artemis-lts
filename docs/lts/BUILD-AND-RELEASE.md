@@ -15,7 +15,13 @@ Versions as of 2026-11-30. "CI log" means seen in a phase 1 CI run.
 | NDK | 27.0.12077973 (not in the runner image; the workflow installs it) | `app/build.gradle`, CI log |
 
 - Flavors are `root` and `nonRoot_game`; this fork's CI builds only `nonRoot_game`.
-- ABI splits give one APK per ABI (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) and no universal APK.
+- ABI splits give one APK per ABI (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) plus a universal APK with all four
+  (`splits.abi.universalApk`, added in phase 2).
+- Application IDs (DECISIONS 9): `com.limelight.noir.lts` (release), `com.limelight.noir.lts.debug` (debug); launcher
+  labels "Artemis LTS" and "Artemis LTS (Debug)". The Java package/namespace stays `com.limelight`. The unshipped
+  `root` flavor follows the same suffixes (`com.limelight.root.noir.lts`).
+- Version: `-PltsVersionName` / `-PltsVersionCode` (set by the release workflow from the tag); without them,
+  `1.0.0-dev` / `1`.
 
 ### Building locally
 
@@ -43,6 +49,23 @@ read-only permissions, no secrets and no signing, pins every action to a commit 
 times out after 60 minutes. Steps: recursive checkout, Gradle wrapper validation, JDK, NDK, Gradle cache
 (`cache-provider: basic`, the open-source one), debug and release-unsigned APKs, unit tests, lint, job summary
 (APK sizes, test and lint counts), artifacts kept 14 days (`apk-debug`, `apk-release-unsigned`, `reports`).
+The setup steps (wrapper validation, JDK, NDK, Gradle) live in `.github/actions/setup-android-build`, shared with the
+release workflow so both use the same pins.
+
+Phase 2 added these checks, all without secrets:
+
+- **Tag parsing:** `.github/scripts/test-version-from-tag.sh` (expected versionCodes, rejected malformed tags).
+- **APK identity:** `.github/scripts/check-apk-identity.py` reads every debug and release APK with `aapt2`: package
+  name, launcher label in every locale, versionCode/versionName, and every provider authority and declared
+  permission must belong to our applicationId (no collision with an installed Artemis). It fails on any value naming
+  Artemis's application IDs.
+- **Version plumbing:** a last step builds the release manifest with `-PltsVersionName=9.9.9-rc.1
+  -PltsVersionCode=9090901` and checks both values reach it.
+- **Signing pipeline (`signing-test` job):** generates a throwaway PKCS12 key with `keytool` (fingerprint read with
+  both keytool and openssl), signs the release-unsigned APKs with `.github/scripts/sign-apks.sh` against that key's
+  fingerprint, re-verifies, checks identity, then requires failure for: the real release pin, signing with a
+  non-matching key, a missing APK, an unsigned APK in the set, a malformed pin. It never uses the `release`
+  environment or any secret; the throwaway key is deleted at the end and the signed APKs are not uploaded.
 
 - **Unit tests block:** a failing test turns the job red. Lint, the job summary and the report upload still run.
 - **A green job does not mean lint passed.** The lint step is non-blocking, and GitHub shows it as passed even when
@@ -60,8 +83,9 @@ times out after 60 minutes. Steps: recursive checkout, Gradle wrapper validation
 - Maven Central answered HTTP 429 to the runner for a Robolectric jar (both attempts of one run). For the test and
   lint steps only, the workflow also adds Google's Maven Central mirror for `org.robolectric`. The APK build step
   doesn't use it.
-- CI APKs still have Artemis's application IDs, names and version (20.2.6) until phase 2. They are for
-  verification, not distribution. Release APKs are unsigned and can't be installed as is.
+- CI APKs have this fork's application IDs and names and the dev version (`1.0.0-dev`, versionCode 1). They are
+  for verification, not distribution. Release APKs from `build-android.yml` are unsigned and can't be installed as
+  is.
 
 ## Native dependencies
 
@@ -141,19 +165,74 @@ of work, plus a decision on whether to keep upstream's binaries as the reference
 upstream's archives is unlikely without matching build paths and timestamps, so a comparison would be functional,
 not byte-level.
 
-## Signing (phase 2, owner decision P3)
+## Signing (DECISIONS 5)
 
-- Release keystore created once (key alias, strong passwords), stored as base64 secret(s) in a GitHub
-  **environment `release`** with the owner as required reviewer. Owner keeps an offline backup.
-- Tag builds: `build` (no secrets) → `sign` (environment `release`, waits for approval; apksigner v2+v3 scheme) →
-  `publish` (APK + SHA256SUMS + signing certificate fingerprint in the notes).
-- Publish the signing certificate's SHA-256 fingerprint in the README so users (and Obtainium/AppVerifier) can check
-  it.
+Release signing certificate SHA-256 (also in `README.md`, `release.yml` and every release's notes):
 
-## Versioning (DECISIONS 7)
+```
+F2:7B:D1:2C:53:F2:D9:FA:29:9B:22:73:70:0D:13:D6:17:50:65:90:C3:67:E3:9C:0F:09:20:AB:40:DF:4D:7A
+```
+
+**Setup (done by the owner):** GitHub environment `release` with the owner as required reviewer and a deployment
+rule allowing only `v*` tags. Environment secrets:
+
+| Secret | Content |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | the release keystore, base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore password |
+| `ANDROID_KEY_ALIAS` | key alias |
+| `ANDROID_KEY_PASSWORD` | key password (for PKCS12, the same as the keystore password) |
+
+The owner keeps an offline backup of the keystore. Losing it means installed users can never update again.
+
+### Release workflow (`.github/workflows/release.yml`)
+
+Runs on a push of a `v*` tag. Top-level `permissions: {}`; each job gets only what it needs. One concurrency group
+per tag, never cancelled.
+
+1. **build** (`contents: read`, no secrets): validates the tag (`.github/scripts/version-from-tag.sh`, see
+   Versioning), checks the tagged commit is on `master` (GitHub compare API), builds
+   `assembleNonRoot_gameRelease` with `-PltsVersionName`/`-PltsVersionCode` using the shared setup action with the
+   Gradle cache **disabled**, checks identity and version of all five APKs with `aapt2`, uploads them
+   (`release-unsigned`, 7 days).
+2. **sign** (`environment: release`, `contents: read`): **waits for the owner's approval.** Checks out only
+   `.github/scripts`; runs no Gradle or build code. Writes the keystore to `$RUNNER_TEMP` (umask 077) from the
+   secret via an env var; passwords reach apksigner as `env:` references, never on a command line, never echoed.
+   `.github/scripts/sign-apks.sh sign`: requires exactly the five expected APKs, then for each `zipalign -P 16 4`
+   (16 KB pages) and `apksigner sign` with v1+v2+v3 (minSdk 21 needs v1; v4 off), output
+   `ArtemisLTS-<version>-<abi|universal>.apk`; then verifies each: 16 KB alignment, verified with v1, v2 and v3,
+   exactly one signer, certificate SHA-256 equal to the pinned value, else the job fails. The keystore is deleted
+   in an `always()` step. Uploads `release-signed` (7 days).
+3. **publish** (`contents: write`, no secrets): re-runs the verification and identity checks on the downloaded
+   files, writes `SHA256SUMS`, creates the GitHub release with `gh release create --verify-tag` (pre-release for
+   `-rc.N`, latest for stable). Assets: the five APKs and `SHA256SUMS`; notes: version, versionCode, which APK to
+   pick, the certificate fingerprint and how to verify it.
+
+Every action is pinned to a full commit SHA with a version comment.
+
+**How the owner approves:** after the tag push, the run's `sign` job shows "Waiting for review". Open the run
+(Actions → Release → the tag), click **Review deployments**, tick `release`, **Approve and deploy**. Rejecting
+stops the run before anything is signed; nothing is published.
+
+**Assets:** per-ABI APKs and a universal one. Artemis published a single APK per release
+(`artemis-nonRoot_game-release.apk`, 12 MB for v20.2.6). Our current build is much larger (37–55 MB per ABI in CI,
+and the universal APK carries all four ABIs' native libraries), so the smaller per-ABI files stay available next to
+the universal one for simple installs. Names contain the ABI, which Obtainium can filter on.
+
+**Not yet exercised:** a real tag run (approval flow, real key, release creation). The signing script is tested on
+every PR with a throwaway key (see CI).
+
+## Versioning (DECISIONS 7, 10)
 
 - Own line starting at `1.0.0`: `v1.0.0-rc.N` = GitHub pre-release (CI-verified, not human-tested); `v1.0.0` =
-  stable after the owner's device test. `versionCode` strictly increasing; the scheme is set in phase 2.
+  stable after the owner's device test.
+- Tags: `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-rc.N`, no leading zeros, MAJOR 1..2099, MINOR and PATCH 0..99,
+  N 1..98. Anything else fails the release run before building.
+- `versionName` = the tag without `v`. `versionCode = MAJOR*1000000 + MINOR*10000 + PATCH*100 + (N for -rc.N, 99 for
+  stable)`: `v1.0.0-rc.1` = 1000001, `v1.0.0-rc.2` = 1000002, `v1.0.0` = 1000099, `v1.0.1-rc.1` = 1000101. So every
+  RC sorts after the previous stable and before its own stable, and codes strictly increase along the release line.
+- Local and PR builds: `1.0.0-dev`, versionCode 1. Debug builds have their own applicationId, so they never
+  conflict with an installed release.
 - RC tags may be created by Claude when the owner asked for that release; stable needs the owner's OK.
 
 ## Updates (P4)
