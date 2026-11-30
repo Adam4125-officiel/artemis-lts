@@ -20,9 +20,10 @@ jobs:
     timeout-minutes: 60
     env:
       # Must match ndkVersion in app/build.gradle.
-      NDK_VERSION: 27.0.12077973
-      # For aapt2 in the APK identity check; the AGP 8.13 default, preinstalled on the runner image.
-      BUILD_TOOLS_VERSION: 35.0.0
+      NDK_VERSION: 29.0.14206865
+      # The AGP 9.4 default (and minimum); also used for aapt2 in the APK identity check. Preinstalled on the runner
+      # image; the setup action installs it if a future image drops it.
+      BUILD_TOOLS_VERSION: 36.0.0
 
     steps:
       - name: Check out with submodules
@@ -31,11 +32,13 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      # Wrapper validation, JDK 17, NDK, Gradle (basic cache provider), tool versions. Shared with release.yml.
+      # Wrapper validation, JDK 17, NDK, build-tools, Gradle (basic cache provider), tool versions. Shared with
+      # release.yml.
       - name: Set up Android build
         uses: ./.github/actions/setup-android-build
         with:
           ndk-version: ${{ env.NDK_VERSION }}
+          build-tools-version: ${{ env.BUILD_TOOLS_VERSION }}
 
       - name: Test release tag parsing
         run: .github/scripts/test-version-from-tag.sh
@@ -84,8 +87,8 @@ jobs:
 
       - name: Run lint (non-blocking)
         if: ${{ !cancelled() }}
-        # Non-blocking: the unmodified Artemis code has 13 lint errors (11 NewApi, 1 MissingSuperCall,
-        # 1 StringFormatInvalid).
+        # Non-blocking: the Artemis code has lint errors (10 since phase 5: 8 NewApi, 1 MissingSuperCall,
+        # 1 StringFormatInvalid; 13 before). See BUILD-AND-RELEASE.md.
         continue-on-error: true
         run: ./gradlew --stacktrace -I "$RUNNER_TEMP/robolectric-mirror.init.gradle" lintNonRoot_gameDebug
 
@@ -192,7 +195,8 @@ jobs:
       run:
         shell: bash
     env:
-      BUILD_TOOLS_VERSION: 35.0.0
+      # Same as the build job; preinstalled on the runner image (sign-apks.sh fails if zipalign/apksigner are missing).
+      BUILD_TOOLS_VERSION: 36.0.0
       # The real release certificate (as pinned in release.yml). Used only to check that a mismatch fails.
       RELEASE_CERT_SHA256: F2:7B:D1:2C:53:F2:D9:FA:29:9B:22:73:70:0D:13:D6:17:50:65:90:C3:67:E3:9C:0F:09:20:AB:40:DF:4D:7A
 

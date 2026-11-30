@@ -38,18 +38,21 @@ public class UiHelper {
 
     private static void setGameModeStatus(Context context, boolean streaming, boolean interruptible) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            GameManager gameManager = context.getSystemService(GameManager.class);
+            try {
+                GameManager gameManager = context.getSystemService(GameManager.class);
 
-            if (gameManager == null) {
-                LimeLog.warning("GameManager is null, maybe your system does not support it?");
-                return;
-            }
+                if (gameManager == null) {
+                    LimeLog.warning("GameManager is null, maybe your system does not support it?");
+                    return;
+                }
 
-            if (streaming) {
-                gameManager.setGameState(new GameState(false, interruptible ? GameState.MODE_GAMEPLAY_INTERRUPTIBLE : GameState.MODE_GAMEPLAY_UNINTERRUPTIBLE));
-            }
-            else {
-                gameManager.setGameState(new GameState(false, GameState.MODE_NONE));
+                if (streaming) {
+                    gameManager.setGameState(new GameState(false, interruptible ? GameState.MODE_GAMEPLAY_INTERRUPTIBLE : GameState.MODE_GAMEPLAY_UNINTERRUPTIBLE));
+                } else {
+                    gameManager.setGameState(new GameState(false, GameState.MODE_NONE));
+                }
+            } catch (Throwable t) {
+                // Swallow any failure. Some OEM builds ship partial/incompatible GameManager impls.
             }
         }
     }
@@ -120,6 +123,50 @@ public class UiHelper {
             });
             view.requestApplyInsets();
         }
+    }
+
+    // artemis-lts: apps targeting API 35+ are always laid out edge-to-edge on Android 15+, and the opt-out
+    // (windowOptOutEdgeToEdgeEnforcement) is ignored once we target API 36. Before that, the framework padded the
+    // content view by the system bars and display cutout unless the window asked to draw under them (the legacy
+    // SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN / SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION flags, or a cutout mode other than
+    // DEFAULT, which Android 15 now treats as ALWAYS). This restores that padding for activities that relied on it,
+    // so their content stays out from under the status/navigation bars and the cutout. Activities that go through
+    // notifyNewRootView() already handle insets themselves (upstream's approach) and don't use this. No-op before
+    // Android 15, where the framework still does it.
+    //
+    // systemBars: pad by the system bars unless the window currently sets one of the legacy layout flags.
+    // displayCutout: pad by the display cutout (for windows that didn't opt into drawing under it).
+    public static void applyLegacyContentInsets(Activity activity, final boolean systemBars, final boolean displayCutout) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            return;
+        }
+
+        View content = activity.findViewById(android.R.id.content);
+        if (content == null) {
+            return;
+        }
+
+        content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
+                int types = 0;
+                if (systemBars && (view.getWindowSystemUiVisibility() &
+                        (View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)) == 0) {
+                    types |= WindowInsets.Type.systemBars();
+                }
+                if (displayCutout) {
+                    types |= WindowInsets.Type.displayCutout();
+                }
+
+                Insets insets = types != 0 ? windowInsets.getInsets(types) : Insets.NONE;
+                view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+
+                // Like the framework did, hand the children what is left, so views that add their own
+                // inset padding (e.g. applyStatusBarPadding()) don't pad twice.
+                return windowInsets.inset(insets);
+            }
+        });
+        content.requestApplyInsets();
     }
 
     public static void notifyNewRootView(final Activity activity)

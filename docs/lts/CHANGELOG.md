@@ -30,3 +30,36 @@
   approval-gated `release` environment, fails unless the certificate matches the pinned SHA-256, and publishes a
   GitHub release with the APKs, `SHA256SUMS` and the fingerprint. The signing script is tested on every PR with a
   throwaway key. Not yet run with a real tag.
+- Platform (phase 5): same platform level as upstream Moonlight v12.2, by porting 21 of its 54 commits that Artemis
+  lacked (`git cherry-pick -x`; triage of all 54 in UPSTREAM-SYNC.md). targetSdk 34 → 36, compileSdk 36 → 37,
+  minSdk 21 unchanged; AGP 8.13.0 → 9.4.0, Gradle 8.13 → 9.7.1, NDK r27 → r29 (29.0.14206865), Java source/target
+  11 → 17 (JDK 17 still builds), SDK build-tools 35.0.0 → 36.0.0, core library desugaring on.
+  - Dependencies: OkHttp 4.12.0 → 5.5.0, BouncyCastle 1.81 → 1.85.2 / 1.85 (fixes CVE-2026-13506 and
+    CVE-2026-5588 in the versions Artemis shipped), jMDNS 3.6.2 → 3.6.3. Details in SECURITY-BACKPORTS.md.
+  - Fixes from upstream: controller LED crashes/ANRs, rumble on newer Android, Xbox Series X|S over the USB driver,
+    SDL controller database sync, '+' key modifier, F13–F24 / Print / Screenshot keycodes, native keyboard capture on
+    Android 16.1, Meta Quest crash in Game Mode handling, H.264 SPS patching disabled on Android 8+, lower-latency
+    video surface on Android 17.
+  - Release builds are shrunk with `proguard-android-optimize.txt` (R8 optimizations on; AGP 9 requires it), and
+    debug builds are no longer minified (as upstream).
+  - Target 35/36 behaviour changes:
+    - Edge-to-edge (enforced at 35, no opt-out at 36): the screens upstream also handles (PC list, app list,
+      shortcuts, add PC, profiles, edit profile) already pad themselves by the insets and are unchanged. New
+      `UiHelper.applyLegacyContentInsets()` restores the pre-35 padding on Android 15+ for streaming settings, help,
+      debug info, the stream (non-full-screen option, multi-window, and the display cutout unless "stretch" or a
+      full-screen native resolution was chosen) and the external-display control screen (cutout only).
+    - Predictive back (target 36): unchanged and same as upstream. The app opts out at application level
+      (`enableOnBackInvokedCallback="false"`), the stream activity explicitly, so the stream still gets
+      `onBackPressed()` and `KEYCODE_BACK` (gamepad B/back, TV remote, in-stream menu). Activities that already
+      opted in on Android 13+ behave as before.
+    - Android 16 large screens (orientation/resizability ignored on sw600dp+): the shipped `nonRoot_game` flavor
+      declares `android:appCategory="game"` like upstream, which is exempt, so the stream's orientation lock still
+      applies on tablets. TVs are below sw600dp.
+    - Not applicable: foreground-service limits (no foreground services), BOOT_COMPLETED, JobScheduler/alarm quotas,
+      `scheduleAtFixedRate`, `elegantTextHeight` (none used); background activity launch from PendingIntents (our
+      only notification PendingIntent is a broadcast to our own receiver); safer intents / intent-filter matching
+      (opt-in at 36); local network permission (not enforced yet; upstream's unused rationale string ported);
+      Bluetooth bond-loss and health permissions (not used); 16 KB pages (already aligned).
+  - Unit tests: two tests use `Shadow.extract()` instead of `Shadows.shadowOf()`, which no longer compiles against
+    the SDK 37 `android.jar` (test code only).
+  - Not yet tested on a device or against a host.

@@ -177,6 +177,9 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
 
         initializeComponents();
         createProgrammaticUI();
+        // artemis-lts: this window already draws under the (hidden) system bars on purpose; on Android 15+ only keep
+        // it out of the display cutout, which a DEFAULT cutout mode avoided before target 35.
+        UiHelper.applyLegacyContentInsets(this, false, true);
         checkNotificationPermission();
         initTouchEventHandling();
         setupInactivityTimeoutForBrightness();
