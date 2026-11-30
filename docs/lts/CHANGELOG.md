@@ -15,3 +15,7 @@
   validation, leak and double-close fixes, and the enet update. Artemis protocol extensions are
   unchanged and there are no public API changes. Details and the triage of all 107 upstream commits are in
   `SECURITY-BACKPORTS.md`. Not yet tested against a host.
+- Security (phase 4): bundled OpenSSL moves from 1.1.1q (end-of-life since 2023-09) to 4.0.2, and libopus from
+  1.5.2 to 1.6.1. This is upstream Moonlight's commit `31b70030`, cherry-picked unchanged: the binaries are the
+  same as upstream's. Only `libcrypto` is bundled now (`libssl` was never used by the native code), and the Opus
+  files move from `libopus/` to `opus/`. No source code changes. Not yet tested against a host or on a device.
