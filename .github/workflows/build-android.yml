@@ -187,6 +187,10 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Explicit "shell: bash" runs steps with -e and -o pipefail (the implicit default has no pipefail).
+    defaults:
+      run:
+        shell: bash
     env:
       BUILD_TOOLS_VERSION: 35.0.0
       # The real release certificate (as pinned in release.yml). Used only to check that a mismatch fails.

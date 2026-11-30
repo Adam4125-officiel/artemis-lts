@@ -18,6 +18,11 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# Explicit "shell: bash" runs steps with -e and -o pipefail (the implicit default has no pipefail).
+defaults:
+  run:
+    shell: bash
+
 env:
   # SHA-256 of the release signing certificate. Every signed APK must match it, or the run fails before publishing.
   # Also published in README.md and in each release's notes.
@@ -52,7 +57,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           test "$GITHUB_REF_TYPE" = tag
-          .github/scripts/version-from-tag.sh "$TAG" | tee -a "$GITHUB_OUTPUT"
+          .github/scripts/version-from-tag.sh "$TAG" > "$RUNNER_TEMP/version"
+          cat "$RUNNER_TEMP/version"
+          cat "$RUNNER_TEMP/version" >> "$GITHUB_OUTPUT"
 
       # Releases are cut from reviewed code only: the tagged commit must be on master.
       - name: Check that the tagged commit is on master
