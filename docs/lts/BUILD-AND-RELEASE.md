@@ -2,17 +2,19 @@
 
 ## Build
 
-Versions as of 2026-11-30. "CI log" means seen in a phase 1 CI run.
+Versions as of 2026-11-30 (phase 5: upstream Moonlight v12.2's platform level). "CI log" means seen in a CI run.
 
 | Component | Version | Source |
 |---|---|---|
 | Runner | `ubuntu-24.04`, image `ubuntu24 20261122.23.1` (GitHub updates the image over time) | CI log |
-| JDK | 17, Temurin (17.0.21.1+2 in CI) | workflow, CI log |
-| Android Gradle Plugin | 8.13.0 | `build.gradle` |
-| Gradle | 8.13 (wrapper) | `gradle-wrapper.properties`, CI log |
-| compileSdk / targetSdk / minSdk | 36 / 34 / 21 | `app/build.gradle` |
-| SDK build-tools | 35.0.0, the AGP 8.13 default per its [release notes](https://developer.android.com/build/releases/agp-8-13-0-release-notes) (not set in the repo, not printed by the build) | AGP docs |
-| NDK | 27.0.12077973 (not in the runner image; the workflow installs it) | `app/build.gradle`, CI log |
+| JDK | 17, Temurin (17.0.21.1+2 in CI). AGP 9.4 and Gradle 9.7 need 17 or later; upstream's own CI uses 25 | workflow, CI log |
+| Android Gradle Plugin | 9.4.0 (was 8.13.0) | `build.gradle` |
+| Gradle | 9.7.1 (wrapper; was 8.13) | `gradle-wrapper.properties`, CI log |
+| compileSdk / targetSdk / minSdk | 37 / 36 / 21 (was 36 / 34 / 21) | `app/build.gradle` |
+| Java source/target | 17 (was 11), core library desugaring on (`desugar_jdk_libs` 2.1.5) | `app/build.gradle` |
+| SDK build-tools | 36.0.0 (was 35.0.0), the AGP 9.4 default and minimum per its [release notes](https://developer.android.com/build/releases/agp-9-4-0-release-notes) (not set in the repo). In the runner image; the setup action installs it if missing | AGP docs, CI log |
+| NDK | 29.0.14206865 (was 27.0.12077973), in the runner image; the setup action installs it if missing | `app/build.gradle`, CI log |
+| SDK platform | android-37 (AGP downloads it if the image lacks it) | `app/build.gradle` |
 
 - Flavors are `root` and `nonRoot_game`; this fork's CI builds only `nonRoot_game`.
 - ABI splits give one APK per ABI (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) plus a universal APK with all four
@@ -25,7 +27,7 @@ Versions as of 2026-11-30. "CI log" means seen in a phase 1 CI run.
 
 ### Building locally
 
-Needs JDK 17, the Android SDK (platform 36, build-tools 35.0.0, NDK 27.0.12077973) and `ANDROID_HOME` (or
+Needs JDK 17 or later, the Android SDK (platform 37, build-tools 36.0.0, NDK 29.0.14206865) and `ANDROID_HOME` (or
 `sdk.dir` in `local.properties`).
 
 ```sh
@@ -78,8 +80,18 @@ Phase 2 added these checks, all without secrets:
     `ArtemisApplication` with no base context; they now use the one Robolectric creates.
   - `ProfilesNavigationTest.clickingProfileButton_launchesProfilesActivity` and `...FromAppView` cast the profiles
     button to `ImageButton`; it is an `ExtendedFloatingActionButton`.
-- Lint baseline: **13 errors** (11 `NewApi`, 1 `MissingSuperCall`, 1 `StringFormatInvalid`) and 466 warnings.
-  The errors have not been triaged for impact on devices.
+- Lint baseline: **13 errors** (11 `NewApi`, 1 `MissingSuperCall`, 1 `StringFormatInvalid`) and 466 warnings in
+  phase 1 (453 warnings on `master` before phase 5). Phase 5 (AGP 9.4 lint, target 36): **10 errors** (8 `NewApi`,
+  1 `MissingSuperCall`, 1 `StringFormatInvalid`) and 441 warnings; no new error types. The errors have not been
+  triaged for impact on devices.
+- Phase 5 build changes (upstream `9d8b073c`): release builds use `proguard-android-optimize.txt` (R8 optimizations
+  on; AGP 9's `getDefaultProguardFile()` no longer accepts `proguard-android.txt`), and debug builds are no longer
+  minified. So CI's debug APKs don't exercise R8; release APKs (and RCs) do. Sizes (CI, bytes): release arm64
+  40,458,576 → 40,023,679, universal 104,225,559 → 103,795,926 (about 0.43 MB smaller per APK); debug arm64
+  42,628,701 → 51,288,640 (no minify).
+- Checked on the phase 5 release APK: every native library (`libmoonlight-core`, `libc++_shared`, OpenCV, LiteRT,
+  LiteRT GPU) has 16 KB `PT_LOAD` alignment; the merged manifest has `appCategory="game"`/`isGame` and the
+  back-callback attributes described in CHANGELOG; the only new permission is `CAPTURE_KEYBOARD`.
 - Maven Central answered HTTP 429 to the runner for a Robolectric jar (both attempts of one run). For the test and
   lint steps only, the workflow also adds Google's Maven Central mirror for `org.robolectric`. The APK build step
   doesn't use it.
@@ -107,8 +119,8 @@ Dependencies" (`openssl-android.sh`, `opus-android.sh`, `archive-android.sh`):
   `opus` @ `22244de5` (the commit tagged `v1.6.1`). Integrity rests on those pinned commit hashes. There is no tarball
   download, checksum or signature check. (The Apple job downloads an Opus tarball without a checksum; Android doesn't
   use it.)
-- NDK `29.0.14206865`, `__ANDROID_API__=21` / `*-linux-android21` for all four ABIs. We link them with our NDK
-  (27.0.12077973, `APP_PLATFORM := android-21`).
+- NDK `29.0.14206865`, `__ANDROID_API__=21` / `*-linux-android21` for all four ABIs. We link them with the same NDK
+  since phase 5 (27.0.12077973 before), `APP_PLATFORM := android-21`.
 - OpenSSL options: `no-shared no-tests no-apps no-legacy no-dso`. Only `libcrypto.a` is shipped.
 - Opus: autotools, `--disable-shared --enable-static --with-pic`.
 

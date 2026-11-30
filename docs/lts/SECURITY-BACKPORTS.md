@@ -98,9 +98,22 @@ library. The calls are `EVP_CIPHER_CTX_new/free/ctrl` (`EVP_CTRL_GCM_SET_IVLEN`,
 
 ## Java dependencies
 
-| Dependency | Current | Upstream v12.2 | Status |
-|---|---|---|---|
-| OkHttp | 4.12.0 | 5.5 | todo |
-| BouncyCastle | 1.81 | (check) | todo |
-| jmDNS | 3.6.2 | (check) | todo |
-| targetSdk / NDK | 34 / 27 | 36 / r29 | todo |
+Updated in phase 5 by porting upstream v12.2's commits (UPSTREAM-SYNC.md → Phase 5). Rule: take upstream's
+version unless a known security fix needs more. "Latest" was checked on Maven Central on 2026-11-30, advisories in
+the GitHub Advisory Database (Maven ecosystem) the same day. **Verified:** versions resolve and the app builds (CI);
+version ranges compared against the advisories. **Not verified:** that the advisories' code paths are reachable
+in this app, and runtime behaviour on a device (owner test).
+
+| Dependency | Before (Artemis) | Now | Upstream v12.2 | Latest | Our commit | Notes |
+|---|---|---|---|---|---|---|
+| OkHttp | 4.12.0 | 5.5.0 | 5.5.0 | 5.5.1 | `6db8287b` (`98c12beb`) | fast fallback (Happy Eyeballs) off, as upstream. 5.5.1 only adds a blocklist of compromised eMudhra intermediate CAs; host connections use our own trust manager (the paired certificate), not the public CA store, so it isn't needed here. Artemis-only OkHttp code (clipboard POST: `RequestBody.create(String, MediaType)`, `MediaType.parse`) compiles unchanged. OkHttp 5's Android artifact adds an AndroidX Startup provider under our applicationId (`check-apk-identity.py` accepts it). No advisories for 4.12 or 5.x |
+| BouncyCastle `bcprov-jdk18on` | 1.81 | 1.85.2 | 1.85.2 | 1.87 | `7af336fd` (`b3a7e32a`) | **security:** 1.81 is affected by CVE-2026-13506 / GHSA-qp49-qgx5-5m26 (ASN.1 nesting-depth guard, high; fixed in 1.85). No advisory needs a version after 1.85.2 |
+| BouncyCastle `bcpkix-jdk18on` | 1.81 | 1.85 | 1.85 | 1.87 | same | **security:** 1.81 is affected by CVE-2026-5588 / GHSA-wg6q-6289-32hp (medium; fixed in 1.84) |
+| jMDNS | 3.6.2 | 3.6.3 | 3.6.3 | 3.6.5 | same | used only below Android 14 (NsdManager from 14 on). 3.6.4/3.6.5 are bug fixes (VPN source binding, address families, unicast replies); no advisories |
+| desugar_jdk_libs | none | 2.1.5 | 2.1.5 | 2.1.5 | `6f8a38fc` (`4eb24a8d`) | new: core library desugaring, which upstream added so jMDNS 3.6.3 works on older Android |
+| targetSdk / compileSdk / minSdk | 34 / 36 / 21 | 36 / 37 / 21 | 36 / 37 / 21 | | `87eae84c`, `fb1e39e0` | behaviour changes: CHANGELOG.md, phase 5 |
+| NDK | 27.0.12077973 | 29.0.14206865 | 29.0.14206865 | | `86a621a8` | |
+| AGP / Gradle | 8.13.0 / 8.13 | 9.4.0 / 9.7.1 | 9.4.0 / 9.7.1 | | `fb1e39e0`, `e91a18eb` | release R8 now uses `proguard-android-optimize.txt` (AGP 9 no longer accepts `proguard-android.txt`) |
+
+Artemis's other dependencies (AndroidX, Material, Gson, LiteRT, OpenCV, MPAndroidChart, SearchPreference) are not in
+upstream and were not changed in phase 5.

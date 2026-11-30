@@ -87,8 +87,8 @@ jobs:
 
       - name: Run lint (non-blocking)
         if: ${{ !cancelled() }}
-        # Non-blocking: the unmodified Artemis code has 13 lint errors (11 NewApi, 1 MissingSuperCall,
-        # 1 StringFormatInvalid).
+        # Non-blocking: the Artemis code has lint errors (10 since phase 5: 8 NewApi, 1 MissingSuperCall,
+        # 1 StringFormatInvalid; 13 before). See BUILD-AND-RELEASE.md.
         continue-on-error: true
         run: ./gradlew --stacktrace -I "$RUNNER_TEMP/robolectric-mirror.init.gradle" lintNonRoot_gameDebug
 
