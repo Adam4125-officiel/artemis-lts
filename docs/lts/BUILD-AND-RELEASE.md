@@ -44,18 +44,19 @@ times out after 60 minutes. Steps: recursive checkout, Gradle wrapper validation
 (`cache-provider: basic`, the open-source one), debug and release-unsigned APKs, unit tests, lint, job summary
 (APK sizes, test and lint counts), artifacts kept 14 days (`apk-debug`, `apk-release-unsigned`, `reports`).
 
-- **A green job does not mean tests or lint passed.** Both steps are non-blocking, and GitHub shows them as passed
-  even when they fail, so new test failures don't turn the job red either. Check the counts in the job summary.
-- Baseline with app code unchanged (2026-11-30): **51 tests, 5 failed**, 0 errors, 0 skipped:
-  - `LayoutInflationTest.allLayoutsInflateSuccessfully`: inflating `activity_app_view` fails because a component
-    requires a `Theme.MaterialComponents` theme.
-  - `SimpleStartupTest.testApplicationOnCreate` and `StartupTest.testApplicationStartup`: `NullPointerException`
-    (null base context) from `ArtemisApplication.onCreate`.
-  - `ProfilesNavigationTest.clickingProfileButton_launchesProfilesActivity` and
-    `...launchesProfilesActivityFromAppView`: `ClassCastException`, an `ExtendedFloatingActionButton` is cast to
-    `ImageButton`.
+- **Unit tests block:** a failing test turns the job red. Lint, the job summary and the report upload still run.
+- **A green job does not mean lint passed.** The lint step is non-blocking, and GitHub shows it as passed even when
+  it fails, so new lint errors don't turn the job red either. Check the counts in the job summary.
+- Phase 1 baseline (2026-11-30): 5 of 51 tests failed with app code unchanged. All 5 were test bugs and are fixed in
+  the test code:
+  - `LayoutInflationTest.allLayoutsInflateSuccessfully` inflated layouts with a plain AppCompat theme; it now uses
+    the app's `AppTheme` and reports every layout that fails.
+  - `SimpleStartupTest.testApplicationOnCreate` and `StartupTest.testApplicationStartup` called `onCreate` on an
+    `ArtemisApplication` with no base context; they now use the one Robolectric creates.
+  - `ProfilesNavigationTest.clickingProfileButton_launchesProfilesActivity` and `...FromAppView` cast the profiles
+    button to `ImageButton`; it is an `ExtendedFloatingActionButton`.
 - Lint baseline: **13 errors** (11 `NewApi`, 1 `MissingSuperCall`, 1 `StringFormatInvalid`) and 466 warnings.
-  Neither the errors nor the test failures have been triaged for impact on devices.
+  The errors have not been triaged for impact on devices.
 - Maven Central answered HTTP 429 to the runner for a Robolectric jar (both attempts of one run). For the test and
   lint steps only, the workflow also adds Google's Maven Central mirror for `org.robolectric`. The APK build step
   doesn't use it.

@@ -3,7 +3,7 @@
 | Phase | Goal | Done when | Status |
 |---|---|---|---|
 | 0. Bootstrap | Repo with Artemis history, our `moonlight-common-c` fork, docs | Repo public, docs on `master` | done (2026-11-30) |
-| 1. CI | GitHub Actions builds debug + release-unsigned APKs from unmodified Artemis, runs unit tests | Green run with APK artifacts | done (2026-11-30); 5 of 51 unit tests and lint fail with app code unchanged (non-blocking) |
+| 1. CI | GitHub Actions builds debug + release-unsigned APKs from unmodified Artemis, runs unit tests | Green run with APK artifacts | done (2026-11-30); 5 of 51 unit tests and lint failed with app code unchanged (both non-blocking then; the tests were fixed later and now block CI, lint is still non-blocking) |
 | 2. Identity & signing | New applicationId, app name, release keystore in a protected environment, signed RC pipeline | Signed APK installs alongside Artemis | not started |
 | 3. Protocol-core security | Port the Oct–Nov 2026 `moonlight-common-c` hardening into our common-c fork | Tracker rows ported / n/a | not started |
 | 4. Native libs | OpenSSL 1.1.1q → current (as upstream did: 4.0.x), libopus update | Builds, streams, crypto unit tests pass | not started |
