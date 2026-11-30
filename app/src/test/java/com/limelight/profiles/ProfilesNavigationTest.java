@@ -74,6 +74,7 @@ public class ProfilesNavigationTest {
         ActivityController<PcView> controller = Robolectric.buildActivity(PcView.class).setup();
         PcView pcView = controller.get();
 
+        // artemis-lts: the button is an ExtendedFloatingActionButton, not an ImageButton
         ExtendedFloatingActionButton btn = pcView.findViewById(R.id.profilesButton);
         assertNotNull("profilesButton not found", btn);
 
@@ -94,6 +95,7 @@ public class ProfilesNavigationTest {
         ActivityController<AppView> controller = Robolectric.buildActivity(AppView.class, intent).setup();
         AppView appView = controller.get();
 
+        // artemis-lts: the button is an ExtendedFloatingActionButton, not an ImageButton
         ExtendedFloatingActionButton btn = appView.findViewById(R.id.profilesButton);
         assertNotNull("profilesButton not found in AppView", btn);
 

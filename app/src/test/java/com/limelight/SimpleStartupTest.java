@@ -56,7 +56,7 @@ public class SimpleStartupTest {
         // Test application onCreate which initializes ProfilesManager
         // After the fix, this should no longer crash
         try {
-            // Robolectric creates the Application from the manifest, so it has a base context
+            // artemis-lts: Robolectric creates the Application from the manifest, so it has a base context
             // (one made with "new ArtemisApplication()" has none)
             ArtemisApplication app = (ArtemisApplication) context;
             app.onCreate();

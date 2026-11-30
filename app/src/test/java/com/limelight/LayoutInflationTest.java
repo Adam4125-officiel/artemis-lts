@@ -29,9 +29,9 @@ public class LayoutInflationTest {
     @Test
     public void allLayoutsInflateSuccessfully() throws IllegalAccessException {
         Context base = ApplicationProvider.getApplicationContext();
-        // The app's own theme: some layouts use Material components, which reject a plain AppCompat theme
+        // artemis-lts: the app's own theme: some layouts use Material components, which reject a plain AppCompat theme
         Context context = new androidx.appcompat.view.ContextThemeWrapper(base, R.style.AppTheme);
-        // Try every layout before failing, so one run reports all broken ones
+        // artemis-lts: try every layout before failing, so one run reports all broken ones
         List<String> failures = new ArrayList<>();
         for (int layoutId : getAllLayoutResourceIds()) {
             try {
