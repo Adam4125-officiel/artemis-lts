@@ -13,6 +13,10 @@ import org.robolectric.annotation.Config;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.Assert.assertTrue;
 
 @Config(sdk = {33})
 @RunWith(RobolectricTestRunner.class)
@@ -25,17 +29,28 @@ public class LayoutInflationTest {
     @Test
     public void allLayoutsInflateSuccessfully() throws IllegalAccessException {
         Context base = ApplicationProvider.getApplicationContext();
-        Context context = new androidx.appcompat.view.ContextThemeWrapper(base,
-                androidx.appcompat.R.style.Theme_AppCompat);
+        // The app's own theme: some layouts use Material components, which reject a plain AppCompat theme
+        Context context = new androidx.appcompat.view.ContextThemeWrapper(base, R.style.AppTheme);
+        // Try every layout before failing, so one run reports all broken ones
+        List<String> failures = new ArrayList<>();
         for (int layoutId : getAllLayoutResourceIds()) {
             try {
-                LayoutInflater.from(context).inflate(layoutId, null);
-            } catch (android.view.InflateException e) {
-                // Retry with a dummy FrameLayout for <merge> root layouts
-                android.widget.FrameLayout dummyRoot = new android.widget.FrameLayout(context);
-                LayoutInflater.from(context).inflate(layoutId, dummyRoot, true);
+                try {
+                    LayoutInflater.from(context).inflate(layoutId, null);
+                } catch (android.view.InflateException e) {
+                    // Retry with a dummy FrameLayout for <merge> root layouts
+                    android.widget.FrameLayout dummyRoot = new android.widget.FrameLayout(context);
+                    LayoutInflater.from(context).inflate(layoutId, dummyRoot, true);
+                }
+            } catch (Throwable t) {
+                Throwable cause = t;
+                while (cause.getCause() != null) {
+                    cause = cause.getCause();
+                }
+                failures.add(context.getResources().getResourceEntryName(layoutId) + ": " + cause);
             }
         }
+        assertTrue("Layouts failed to inflate:\n" + String.join("\n", failures), failures.isEmpty());
     }
 
     private static int[] getAllLayoutResourceIds() throws IllegalAccessException {
