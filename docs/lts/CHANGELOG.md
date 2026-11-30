@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: security review of the AI 3D mode ([REVIEW-3D-MODE.md](REVIEW-3D-MODE.md)); kept as-is, off by default (DECISIONS 11).
+
 - Fork documentation and assessment (`CLAUDE.md`, `docs/lts/`).
 - CI (`.github/workflows/build-android.yml`): builds the `nonRoot_game` debug and release-unsigned APKs and runs
   unit tests and lint. Lint (13 errors) is non-blocking. No signing.

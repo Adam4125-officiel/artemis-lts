@@ -89,6 +89,12 @@ library. The calls are `EVP_CIPHER_CTX_new/free/ctrl` (`EVP_CTRL_GCM_SET_IVLEN`,
 - Pre-existing, not changed: `PltGenerateRandomData` ignores `RAND_bytes`' return value (same upstream, in
   common-c). Candidate for a later common-c fix.
 
+## Client-only features
+
+| Item | Status | Notes |
+|---|---|---|
+| AI 3D mode (LiteRT 1.4.0, OpenCV 4.12.0, bundled MiDaS model) | reviewed 2026-11-30, kept as-is (DECISIONS 11) | Off by default; no host-exploitable path found (fixed 256×256 input, builtin fixed-shape ops, model only from APK assets, no network access in the libraries). OpenCV's bundled image decoders (libjpeg-turbo, libpng, libtiff, OpenEXR, …) are present but not applicable: the app never calls `imgcodecs`. Details: [REVIEW-3D-MODE.md](REVIEW-3D-MODE.md). |
+
 ## Published advisories
 
 | Advisory | Component | Status | Notes |
