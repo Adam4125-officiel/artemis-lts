@@ -10,7 +10,7 @@ Ported in phase 3 by `git cherry-pick -x` into our common-c fork (branch `securi
 commit" is the SHA in `Adam4125-officiel/artemis-lts-common-c`. The "6 fork commits" the assessment counted are 2
 Artemis commits (server commands / clipboard packet types, `LiSendEmptyPayload`) plus 4 upstream merges. Both are
 kept, and `Limelight.h` is unchanged. Verified: host build (Debug/Release, `-Werror`), the app CI's NDK build for 4
-ABIs, an ASan smoke test of the RTSP parser, and an ASan check of large encrypted control messages (`342b106b`). **Not verified:** streaming against Apollo / apollo-lts (owner test).
+ABIs, an ASan smoke test of the RTSP parser, and an ASan check of `342b106b`'s in-place encryption. **Not verified:** streaming against Apollo / apollo-lts (owner test).
 
 | Upstream commit | Date | Topic | Status | Our commit | Notes |
 |---|---|---|---|---|---|
@@ -37,7 +37,7 @@ Also ported (prerequisites and security-relevant picks from the triage):
 | `be438856` | partially dropped IDR frame | `b577b9f` | prerequisite of `e64327c8` |
 | `e2722dc8` | uninitialized stack bytes in the ping payload | `8b99bf0` | security (info leak to the network) |
 | `5ec83972` | leak on duplicate RTSP options | `c9d1364` | prerequisite of `aeba988e` |
-| `342b106b` | control-stream encryption in place | `8af9568` | security: removes a fixed-size stack buffer that long text input from the app could exceed on encrypted control streams |
+| `342b106b` | control-stream encryption in place | `8af9568` | security hardening (latent): removes a fixed-size stack buffer that only an assert guards; current callers stay below it (UTF-8 text is sent one code point at a time) |
 | `7bf16de8` | verify STUN response source address | `87de7e1` | security; prerequisite of `2e18599b` |
 | `ee160c91` | parse padded STUN attributes | `1efbaa1` | security (parsing untrusted input) |
 | `b0deb0a2` | C11 atomics, termination race | `f63f2b0` | prerequisite of `e64327c8` |
