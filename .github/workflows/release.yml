@@ -27,7 +27,9 @@ env:
   # SHA-256 of the release signing certificate. Every signed APK must match it, or the run fails before publishing.
   # Also published in README.md and in each release's notes.
   RELEASE_CERT_SHA256: F2:7B:D1:2C:53:F2:D9:FA:29:9B:22:73:70:0D:13:D6:17:50:65:90:C3:67:E3:9C:0F:09:20:AB:40:DF:4D:7A
-  BUILD_TOOLS_VERSION: 35.0.0
+  # The AGP 9.4 default. Preinstalled on the runner image; the build job's setup action installs it if missing, and
+  # sign-apks.sh fails in sign/publish if zipalign or apksigner are missing.
+  BUILD_TOOLS_VERSION: 36.0.0
 
 jobs:
   build:
@@ -38,7 +40,7 @@ jobs:
       contents: read
     env:
       # Must match ndkVersion in app/build.gradle.
-      NDK_VERSION: 27.0.12077973
+      NDK_VERSION: 29.0.14206865
     outputs:
       version_name: ${{ steps.version.outputs.version_name }}
       version_code: ${{ steps.version.outputs.version_code }}
@@ -75,11 +77,12 @@ jobs:
             *) echo "error: $commit is not on master"; exit 1 ;;
           esac
 
-      # Same pinned actions, JDK and NDK as build-android.yml; the Gradle cache is off for releases.
+      # Same pinned actions, JDK, NDK and build-tools as build-android.yml; the Gradle cache is off for releases.
       - name: Set up Android build
         uses: ./.github/actions/setup-android-build
         with:
           ndk-version: ${{ env.NDK_VERSION }}
+          build-tools-version: ${{ env.BUILD_TOOLS_VERSION }}
           gradle-cache-disabled: 'true'
 
       - name: Build release-unsigned APKs

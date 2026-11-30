@@ -1,11 +1,14 @@
 # artemis-lts: build environment shared by build-android.yml (PRs, master) and release.yml (tags), so both use the
-# same pinned actions, JDK and NDK. Run after a recursive checkout.
+# same pinned actions, JDK, NDK and build-tools. Run after a recursive checkout.
 name: Set up Android build
-description: Validate the Gradle wrapper, set up JDK 17, the NDK and Gradle.
+description: Validate the Gradle wrapper, set up JDK 17, the NDK, SDK build-tools and Gradle.
 
 inputs:
   ndk-version:
     description: NDK version; must match ndkVersion in app/build.gradle.
+    required: true
+  build-tools-version:
+    description: SDK build-tools version (AGP's default; also used for aapt2, zipalign and apksigner).
     required: true
   gradle-cache-disabled:
     description: "'true' disables the Gradle cache entirely (release builds); 'false' uses the basic provider."
@@ -35,6 +38,19 @@ runs:
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION"
         fi
         test -f "$ANDROID_SDK_ROOT/ndk/$NDK_VERSION/source.properties"
+
+    - name: Ensure the SDK build-tools are installed
+      shell: bash
+      env:
+        BUILD_TOOLS_VERSION: ${{ inputs.build-tools-version }}
+      run: |
+        if [ ! -x "$ANDROID_SDK_ROOT/build-tools/$BUILD_TOOLS_VERSION/aapt2" ]; then
+          # "yes" exits non-zero once sdkmanager closes the pipe; only sdkmanager's status matters.
+          set +o pipefail
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$BUILD_TOOLS_VERSION"
+        fi
+        test -x "$ANDROID_SDK_ROOT/build-tools/$BUILD_TOOLS_VERSION/aapt2"
+        test -x "$ANDROID_SDK_ROOT/build-tools/$BUILD_TOOLS_VERSION/zipalign"
 
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
