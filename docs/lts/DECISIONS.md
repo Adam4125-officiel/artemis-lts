@@ -10,9 +10,5 @@ Newest last. Add a superseding entry instead of editing old ones.
 | 4 | 2026-11-30 | **Side-by-side install:** new applicationId (`com.limelight.noir.lts`, final value set in phase 2) and app name "Artemis LTS". Never changed after the first public release. | Different signing key than Artemis, so in-place updates are impossible; side by side keeps Artemis usable while testing. Pair once. |
 | 5 | 2026-11-30 | **Signing:** release keystore only as a secret in a GitHub `release` environment (owner = required reviewer) plus the owner's offline backup. | Same model as apollo-lts; losing the key strands every install. |
 | 6 | 2026-11-30 | **Updates:** in-app check → download → verify signing certificate → system install prompt; releases also structured for Obtainium. | Android can't update silently without a store or root. |
-
-## Proposed, pending owner decision
-
-- **P5. Versioning:** own line starting at `21.0.0` (Artemis is 20.x), `-rc.N` pre-releases → owner-tested stable.
-- **P6. AI depth features (LiteRT, OpenCV, ~315 MB of bundled depth models):** keep as-is for now, or make them an
-  optional download / separate flavor to cut APK size and attack surface. Review what they process first.
+| 7 | 2026-11-30 | **Versioning** (resolves P5): own version line starting at `v1.0.0`; `-rc.N` pre-releases, then owner-tested stable, same model as apollo-lts. | New applicationId, so no upgrade-path conflict with Artemis 20.x; consistent with apollo-lts. |
+| 8 | 2026-11-30 | **3D mode** (resolves P6): keep it and its bundled 17 MB model for now. Before the first stable release, review the path from host video frames to the model, then decide. | The bundled model is only 17 MB, not the ~315 MB the assessment first reported, and keeping Artemis features is a goal. |

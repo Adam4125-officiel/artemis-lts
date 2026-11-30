@@ -17,7 +17,7 @@ Generic reference setup: Android phone (recent Android), optionally an Android T
 - [ ] C1. Virtual display request (resolution/refresh match device).
 - [ ] C2. Clipboard sync both ways; server commands.
 - [ ] C3. Per-client permissions respected (restricted client stays restricted).
-- [ ] C4. Upscaling / image features (LiteRT/OpenCV) still work.
+- [ ] C4. 3D mode (LiteRT/OpenCV depth model) still works.
 
 ## U. Updates (after phase 7)
 - [ ] U1. "Update available" shows for a newer release; install keeps pairing and settings.
