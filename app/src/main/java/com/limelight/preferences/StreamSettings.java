@@ -100,6 +100,10 @@ public class StreamSettings extends AppCompatActivity {
         setContentView(R.layout.activity_stream_settings);
 
 //        UiHelper.notifyNewRootView(this);
+
+        // artemis-lts: keep the content clear of the system bars and cutout on Android 15+ (target 35+ is always
+        // edge-to-edge). This activity doesn't use UiHelper.notifyNewRootView().
+        UiHelper.applyLegacyContentInsets(this, true, true);
     }
 
     @Override

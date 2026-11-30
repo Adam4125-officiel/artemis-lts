@@ -436,10 +436,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
 
 
-        if (
+        // artemis-lts: condition kept in a local for applyLegacyContentInsets() below.
+        boolean streamUsesCutout =
                 prefConfig.videoScaleMode == PreferenceConfiguration.ScaleMode.STRETCH ||
-                        shouldIgnoreInsetsForResolution(displayWidth, displayHeight)
-        ) {
+                        shouldIgnoreInsetsForResolution(displayWidth, displayHeight);
+        if (streamUsesCutout) {
             // Allow the activity to layout under notches if the fill-screen option
             // was turned on by the user or it's a full-screen native resolution
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -451,6 +452,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             }
         }
+
+        // artemis-lts: on Android 15+ the window is always edge-to-edge (target 35+) and a DEFAULT cutout mode acts
+        // as ALWAYS. Keep the stream where it was before: out from under visible system bars (the non-full-screen
+        // option and multi-window, where hideSystemUi() drops the layout flags) and out of the display cutout unless
+        // the block above let it use the cutout. In full-screen mode the legacy layout flags keep it full screen.
+        UiHelper.applyLegacyContentInsets(this, true, !streamUsesCutout);
 
         //光标是否显示
         cursorVisible = prefConfig.enableMouseLocalCursor;
