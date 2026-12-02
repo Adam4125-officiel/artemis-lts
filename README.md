@@ -22,9 +22,9 @@ Sister project: [apollo-lts](https://github.com/Adam4125-officiel/apollo-lts), t
 
 > [!CAUTION]
 > Google Play Protect currently blocks installing Artemis LTS by tapping the APK ("App not installed" or "App
-> blocked to protect your device"). Installing with `adb install` works. Details and status:
+> blocked to protect your device"). Installing with `adb install` works.
 > The project is paused until then. If the block isn't lifted, the project stops at rc.1, with no stable release.
-> [docs/lts/PLAY-PROTECT.md](docs/lts/PLAY-PROTECT.md).
+> Details and status: [docs/lts/PLAY-PROTECT.md](docs/lts/PLAY-PROTECT.md).
 
 Signed APKs are on this repo's [Releases page](https://github.com/Adam4125-officiel/artemis-lts/releases):
 `ArtemisLTS-<version>-universal.apk` (any device, largest) or one per ABI (`arm64-v8a` for most phones,
